@@ -21,9 +21,9 @@ dotnet add package System.Linq.Async
 Many convenient features are implemented as extension methods and require specific using statements:
 
 ```csharp
-// Core functionality
-using Mythosia.AI;
-using Mythosia.AI.Services;
+// Core models and enums
+using Mythosia.AI.Models;        // AIModels, ChatBlock, etc.
+using Mythosia.AI.Models.Enums;  // ActorRole, TemperaturePreset, etc.
 
 // For MessageBuilder
 using Mythosia.AI.Builders;
@@ -39,8 +39,12 @@ using Mythosia.AI.Extensions;  // Required for:
                                // - GetLastAssistantResponse()
                                // - And more...
 
-// For models and enums
-using Mythosia.AI.Models.Enums;
+// Add the namespace for the provider you are using:
+using Mythosia.AI.Services.OpenAI;      // OpenAIService
+using Mythosia.AI.Services.Anthropic;   // AnthropicService
+using Mythosia.AI.Services.Google;      // GoogleAIService
+using Mythosia.AI.Services.DeepSeek;    // DeepSeekService
+using Mythosia.AI.Services.Perplexity;  // PerplexityService
 
 // For advanced LINQ operations (optional)
 using System.Linq;
@@ -53,13 +57,14 @@ using System.Linq;
 ### Basic Setup
 
 ```csharp
-using Mythosia.AI;
+using Mythosia.AI.Models;
 using Mythosia.AI.Builders;
 using Mythosia.AI.Extensions;
+using Mythosia.AI.Services.OpenAI;
 using System.Net.Http;
 
 var httpClient = new HttpClient();
-var aiService = new ChatGptService("your-api-key", httpClient);
+var aiService = new OpenAIService("your-api-key", httpClient);
 ```
 
 ### Text-Only Queries
@@ -115,10 +120,10 @@ await aiService.StreamCompletionAsync("Explain AI",
 ```csharp
 // Requires: dotnet add package System.Linq.Async
 
-// Take only first 1000 characters
+// Take only first 100 chunks
 var limitedResponse = await aiService
     .StreamAsync("Tell me a long story")
-    .Take(100)  // Take first 100 chunks
+    .Take(100)
     .ToListAsync();
 
 // Filter empty chunks
@@ -245,10 +250,10 @@ var urlAnalysis = await aiService
 aiService.StartNewConversation();
 
 // Start with different model
-aiService.StartNewConversation(AIModel.Claude3_5Sonnet241022);
+aiService.StartNewConversation(AIModels.Anthropic.ClaudeSonnet4_250514);
 
 // Switch models mid-conversation
-aiService.SwitchModel(AIModel.Gpt4o241120);
+aiService.SwitchModel(AIModels.OpenAI.Gpt4o241120);
 
 // Get conversation info
 var summary = aiService.GetConversationSummary();
@@ -284,16 +289,19 @@ aiService
 ### Direct Configuration
 
 ```csharp
-// Configure chat parameters
-aiService.ActivateChat.Temperature = 0.5f;
-aiService.ActivateChat.TopP = 0.9f;
-aiService.ActivateChat.MaxTokens = 4096;
-aiService.ActivateChat.MaxMessageCount = 20;
-aiService.ActivateChat.FrequencyPenalty = 0.5f;
-aiService.ActivateChat.PresencePenalty = 0.5f;
+// Configure parameters directly on the service
+aiService.Temperature = 0.5f;
+aiService.TopP = 0.9f;
+aiService.MaxTokens = 4096;
+aiService.MaxMessageCount = 20;
+aiService.FrequencyPenalty = 0.5f;
+aiService.PresencePenalty = 0.5f;
 
-// Custom models
-aiService.ActivateChat.ChangeModel("gpt-4-turbo-preview");
+// Change model
+aiService.ChangeModel("gpt-4-turbo-preview");
+
+// System message (via ActivateChat)
+aiService.ActivateChat.SystemMessage = "You are a helpful assistant.";
 ```
 
 ## Token Management
@@ -303,7 +311,7 @@ aiService.ActivateChat.ChangeModel("gpt-4-turbo-preview");
 uint currentTokens = await aiService.GetInputTokenCountAsync();
 if (currentTokens > 3000)
 {
-    aiService.ActivateChat.MaxMessageCount = 10; // Reduce history
+    aiService.MaxMessageCount = 10; // Reduce history
 }
 
 // Check tokens for specific prompt
@@ -311,44 +319,42 @@ uint promptTokens = await aiService.GetInputTokenCountAsync("Long prompt...");
 
 // Configure max tokens
 aiService.WithMaxTokens(2000);
-
-// Estimate tokens for current conversation
-uint totalTokens = aiService.ActivateChat.EstimateTotalTokens();
 ```
 
 ## Service-Specific Features
 
-### OpenAI GPT Models
+### OpenAI Models
 
 ```csharp
-var gptService = new ChatGptService(apiKey, httpClient);
+using Mythosia.AI.Services.OpenAI;
+
+var openAIService = new OpenAIService(apiKey, httpClient);
 
 // Use latest GPT-4o model (supports vision natively)
-gptService.ActivateChat.ChangeModel(AIModel.Gpt4oLatest);
+openAIService.ChangeModel(AIModels.OpenAI.Gpt4oLatest);
 
 // Generate images
-byte[] imageData = await gptService.GenerateImageAsync(
+byte[] imageData = await openAIService.GenerateImageAsync(
     "A futuristic city at sunset",
     "1024x1024"
 );
 
-// Audio features
 // Text-to-Speech
-byte[] audioData = await gptService.GetSpeechAsync(
+byte[] audioData = await openAIService.GetSpeechAsync(
     "Hello, world!", 
     voice: "alloy", 
     model: "tts-1"
 );
 
 // Speech-to-Text
-string transcription = await gptService.TranscribeAudioAsync(
+string transcription = await openAIService.TranscribeAudioAsync(
     audioData, 
     "audio.mp3", 
     language: "en"
 );
 
 // Fine-tune parameters
-gptService.WithOpenAIParameters(
+openAIService.WithOpenAIParameters(
     presencePenalty: 0.6f,
     frequencyPenalty: 0.8f
 );
@@ -357,10 +363,12 @@ gptService.WithOpenAIParameters(
 ### Anthropic Claude Models
 
 ```csharp
-var claudeService = new ClaudeService(apiKey, httpClient);
+using Mythosia.AI.Services.Anthropic;
+
+var claudeService = new AnthropicService(apiKey, httpClient);
 
 // Use latest Claude models
-claudeService.ActivateChat.ChangeModel(AIModel.Claude3_5Sonnet241022);
+claudeService.ChangeModel(AIModels.Anthropic.ClaudeSonnet4_250514);
 
 // Temperature presets
 claudeService.WithTemperaturePreset(TemperaturePreset.Creative);
@@ -378,21 +386,23 @@ var message = await claudeService.CreateMessageWithImageUrl(
 ### Google Gemini Models
 
 ```csharp
-var geminiService = new GeminiService(apiKey, httpClient);
+using Mythosia.AI.Services.Google;
+
+var geminiService = new GoogleAIService(apiKey, httpClient);
 
 // Use latest Gemini models
-geminiService.ActivateChat.ChangeModel(AIModel.Gemini2_5Pro);
+geminiService.ChangeModel(AIModels.Google.Gemini2_5Pro);
 
-// Configure safety settings
-geminiService.WithSafetyThreshold("BLOCK_MEDIUM_AND_ABOVE");
-
-// Gemini-specific parameters
-geminiService.WithGeminiParameters(topK: 40, candidateCount: 1);
+// Configure parameters directly on the service
+geminiService.Temperature = 0.7f;
+geminiService.MaxTokens = 4096;
 ```
 
 ### DeepSeek Models
 
 ```csharp
+using Mythosia.AI.Services.DeepSeek;
+
 var deepSeekService = new DeepSeekService(apiKey, httpClient);
 
 // Use Reasoner model for complex reasoning
@@ -413,7 +423,9 @@ var solution = await deepSeekService.GetCompletionWithCoTAsync(
 ### Perplexity Sonar Models
 
 ```csharp
-var sonarService = new SonarService(apiKey, httpClient);
+using Mythosia.AI.Services.Perplexity;
+
+var sonarService = new PerplexityService(apiKey, httpClient);
 
 // Use enhanced reasoning model
 sonarService.UseSonarReasoning();
@@ -470,7 +482,7 @@ For one-off queries without managing service instances:
 var answer = await AIService.QuickAskAsync(
     apiKey, 
     "What's the capital of France?",
-    AIModel.Gpt4oMini
+    AIModels.OpenAI.Gpt4oMini
 );
 
 // Quick image analysis
@@ -478,7 +490,7 @@ var description = await AIService.QuickAskWithImageAsync(
     apiKey,
     "Describe this image",
     "image.jpg",
-    AIModel.Gpt4o240806
+    AIModels.OpenAI.Gpt4o240806
 );
 ```
 
@@ -487,48 +499,42 @@ var description = await AIService.QuickAskWithImageAsync(
 | Service | Text | Vision | Audio | Image Gen | Web Search | Streaming |
 |---------|------|--------|-------|-----------|------------|-----------|
 | **OpenAI GPT-4o** | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ |
-| **OpenAI GPT-4o-mini** | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ |
+| **OpenAI GPT-4o-mini** | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ |
 | **OpenAI GPT-5** | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ |
-| **Claude 3/4** | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ |
+| **Claude 4** | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ |
 | **Gemini 2.5** | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ |
-| **Gemini 1.5** | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ |
 | **DeepSeek** | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ |
 | **Sonar** | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ |
-
-*GPT-5 streaming support is not yet implemented in this library (text completion only)
 
 ## Available Models
 
 ### OpenAI Models
-- **GPT-5 Series**: `Gpt5`, `Gpt5Mini`, `Gpt5Nano`, `Gpt5ChatLatest`
-- **GPT-4.1 Series**: `Gpt4_1`, `Gpt4_1Mini`, `Gpt4_1Nano`
-- **GPT-4o Series**: `Gpt4oLatest`, `Gpt4o`, `Gpt4o241120`, `Gpt4o240806`, `Gpt4oMini`
-- **Legacy**: `Gpt4Vision` (deprecated)
+- **GPT-5 Series**: `AIModels.OpenAI.Gpt5`, `AIModels.OpenAI.Gpt5Mini`, `AIModels.OpenAI.Gpt5Nano`, `AIModels.OpenAI.Gpt5ChatLatest`
+- **GPT-4.1 Series**: `AIModels.OpenAI.Gpt4_1`, `AIModels.OpenAI.Gpt4_1Mini`, `AIModels.OpenAI.Gpt4_1Nano`
+- **GPT-4o Series**: `AIModels.OpenAI.Gpt4oLatest`, `AIModels.OpenAI.Gpt4o`, `AIModels.OpenAI.Gpt4o241120`, `AIModels.OpenAI.Gpt4o240806`, `AIModels.OpenAI.Gpt4oMini`
+- **Legacy**: `AIModels.OpenAI.Gpt4Vision` (deprecated)
 
 ### Anthropic Claude Models
-- **Claude 4 Series**: `ClaudeOpus4_1_250805`, `ClaudeOpus4_250514`, `ClaudeSonnet4_250514`
-- **Claude 3.7**: `Claude3_7SonnetLatest`
-- **Claude 3.5**: `Claude3_5Sonnet241022`, `Claude3_5Haiku241022`
-- **Claude 3**: `Claude3Opus240229`, `Claude3Haiku240307`
+- **Claude 4.6**: `AIModels.Anthropic.ClaudeOpus4_6`, `AIModels.Anthropic.ClaudeSonnet4_6`
+- **Claude 4.5**: `AIModels.Anthropic.ClaudeOpus4_5_251101`, `AIModels.Anthropic.ClaudeSonnet4_5_250929`, `AIModels.Anthropic.ClaudeHaiku4_5_251001`
+- **Claude 4**: `AIModels.Anthropic.ClaudeOpus4_1_250805`, `AIModels.Anthropic.ClaudeOpus4_250514`, `AIModels.Anthropic.ClaudeSonnet4_250514`
 
 ### Google Gemini Models
-- **Gemini 2.5 Series** (Latest): `Gemini2_5Pro`, `Gemini2_5Flash`, `Gemini2_5FlashLite`
-- **Gemini 2.0**: `Gemini2_0Flash`
-- **Gemini 1.5**: `Gemini1_5Pro`, `Gemini1_5Flash`
-- **Legacy**: `GeminiPro`, `GeminiProVision`
+- **Gemini 3 Series** (Preview): `AIModels.Google.Gemini3ProPreview`, `AIModels.Google.Gemini3FlashPreview`
+- **Gemini 2.5 Series**: `AIModels.Google.Gemini2_5Pro`, `AIModels.Google.Gemini2_5Flash`, `AIModels.Google.Gemini2_5FlashLite`
 
 ### DeepSeek Models
-- `DeepSeekChat`, `DeepSeekReasoner`
+- `AIModels.DeepSeek.Chat`, `AIModels.DeepSeek.Reasoner`
 
 ### Perplexity Models
-- `PerplexitySonar`, `PerplexitySonarPro`, `PerplexitySonarReasoning`
+- `AIModels.Perplexity.Sonar`, `AIModels.Perplexity.SonarPro`, `AIModels.Perplexity.SonarReasoning`
 
 ## Best Practices
 
 1. **Model Selection**: 
    - Use latest model versions for best performance and features
-   - Use `gpt-4o` models for vision tasks
-   - Use `gpt-4o-mini` for cost-effective text-only tasks
+   - Use `AIModels.OpenAI.Gpt4o` models for vision tasks
+   - Use `AIModels.OpenAI.Gpt4oMini` for cost-effective text tasks
 
 2. **Streaming Best Practices**:
    - Use `StreamAsync()` for better performance with long responses
