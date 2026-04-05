@@ -1,6 +1,6 @@
-# Advanced Features (v3.0.0 ~ v3.2.0)
+# Advanced Features
 
-This page covers the advanced features introduced in Mythosia.AI, including Function Calling, Enhanced Streaming, Policy System, GPT-5 Reasoning support, and GPT-5.1/5.2 model configuration.
+This page covers the advanced features of Mythosia.AI, including Function Calling, Enhanced Streaming, Policy System, and GPT-5 family reasoning support.
 
 ## GPT-5 Family Reasoning Support
 
@@ -10,13 +10,21 @@ GPT-5 family models include a built-in reasoning engine that "thinks" before res
 
 | Model | Status | Reasoning Effort | Verbosity | Notes |
 |-------|--------|-----------------|-----------|-------|
-| **gpt-5** | ✅ Full Support | minimal/low/medium/high | - | Reasoning + streaming + function calling |
-| **gpt-5-mini** | ✅ Full Support | minimal/low/medium/high | - | Lightweight reasoning model |
-| **gpt-5-nano** | ✅ Full Support | minimal/low/medium/high | - | Fastest GPT-5 variant |
-| **gpt-5-pro** | ⏸️ Suspended | - | - | Temporarily suspended |
-| **gpt-5.1** | ✅ Full Support | none/low/medium/high | low/medium/high | Reasoning with verbosity control |
-| **gpt-5.2** | ✅ Full Support | none/low/medium/high/xhigh | low/medium/high | Best for complex, coding, agentic tasks |
-| **gpt-5.2-pro** | ✅ Full Support | medium/high/xhigh | low/medium/high | High-compute model for tough problems |
+| **gpt-5** | ✅ Full Support | Minimal/Low/Medium/High | - | Reasoning + streaming + function calling |
+| **gpt-5-mini** | ✅ Full Support | Minimal/Low/Medium/High | - | Lightweight reasoning model |
+| **gpt-5-nano** | ✅ Full Support | Minimal/Low/Medium/High | - | Fastest GPT-5 variant |
+| **gpt-5-chat-latest** | ✅ Full Support | Minimal/Low/Medium/High | - | Latest conversation model |
+| **gpt-5.1** | ✅ Full Support | None/Low/Medium/High | Low/Medium/High | Reasoning with verbosity control |
+| **gpt-5.2** | ✅ Full Support | None/Low/Medium/High/XHigh | Low/Medium/High | Best for complex, coding, agentic tasks |
+| **gpt-5.2-pro** | ✅ Full Support | Medium/High/XHigh | Low/Medium/High | High-compute model; defaults to Medium |
+| **gpt-5.2-codex** | ✅ Full Support | Low/Medium/High/XHigh | Low/Medium/High | Coding model; defaults to Medium (no None) |
+| **gpt-5.3-codex** | ✅ Full Support | Low/Medium/High/XHigh | Low/Medium/High | Latest coding model; defaults to Medium (no None) |
+| **gpt-5.4** | ✅ Full Support | None/Low/Medium/High/XHigh | Low/Medium/High | Latest general model |
+| **gpt-5.4-mini** | ✅ Full Support | None/Low/Medium/High/XHigh | Low/Medium/High | Lightweight GPT-5.4 |
+| **gpt-5.4-nano** | ✅ Full Support | None/Low/Medium/High/XHigh | Low/Medium/High | Fastest GPT-5.4 |
+| **gpt-5.4-pro** | ✅ Full Support | Medium/High/XHigh | Low/Medium/High | High-compute GPT-5.4; defaults to Medium |
+| **o3** | ✅ Full Support | Fixed (Medium) | - | Reasoning effort is hardcoded |
+| **o3-pro** | ✅ Full Support | Fixed (High) | - | Reasoning effort is hardcoded |
 
 ### Reasoning Streaming
 
@@ -56,109 +64,167 @@ await foreach (var content in service.StreamAsync("Solve step by step: 15 * 17",
 For non-streaming requests, access the reasoning summary via the `LastReasoningSummary` property:
 
 ```csharp
-var gptService = (ChatGptService)service;
+var openAIService = (OpenAIService)service;
 
 // Configure reasoning effort
-gptService.WithGpt5Parameters(reasoningEffort: "high");
+openAIService.WithGpt5Parameters(reasoningEffort: Gpt5Reasoning.High);
 
-var response = await gptService.GetCompletionAsync("What is 15 * 17?");
+var response = await openAIService.GetCompletionAsync("What is 15 * 17?");
 
 Console.WriteLine($"Answer: {response}");
-Console.WriteLine($"Reasoning: {gptService.LastReasoningSummary ?? "(none)"}");
+Console.WriteLine($"Reasoning: {openAIService.LastReasoningSummary ?? "(none)"}");
 ```
 
-> **Note**: `LastReasoningSummary` is automatically populated when the API returns a `reasoning` output item. The reasoning summary setting is configured automatically for GPT-5 family models.
+> **Note**: `LastReasoningSummary` is automatically populated when the API returns a `reasoning` output item.
 
 ### GPT-5 Parameters
 
 #### GPT-5 (Base)
 
-Control reasoning effort and reasoning summary for GPT-5 base models:
+For `gpt-5`, `gpt-5-mini`, `gpt-5-nano`, `gpt-5-chat-latest`:
 
 ```csharp
-var gptService = (ChatGptService)service;
+var openAIService = (OpenAIService)service;
 
 // Minimal reasoning - fastest, least detailed
-gptService.WithGpt5Parameters(reasoningEffort: "minimal");
+openAIService.WithGpt5Parameters(reasoningEffort: Gpt5Reasoning.Minimal);
 
 // Medium reasoning (default)
-gptService.WithGpt5Parameters(reasoningEffort: "medium");
+openAIService.WithGpt5Parameters(reasoningEffort: Gpt5Reasoning.Medium);
 
 // High reasoning - slowest, most detailed
-gptService.WithGpt5Parameters(reasoningEffort: "high");
+openAIService.WithGpt5Parameters(reasoningEffort: Gpt5Reasoning.High);
 
 // With reasoning summary control
-gptService.WithGpt5Parameters(reasoningEffort: "medium", reasoningSummary: "concise");
-gptService.WithGpt5Parameters(reasoningEffort: "high", reasoningSummary: "detailed");
+openAIService.WithGpt5Parameters(reasoningEffort: Gpt5Reasoning.Medium, reasoningSummary: ReasoningSummary.Concise);
+openAIService.WithGpt5Parameters(reasoningEffort: Gpt5Reasoning.High, reasoningSummary: ReasoningSummary.Detailed);
 
 // Disable reasoning summary
-gptService.WithGpt5Parameters(reasoningEffort: "medium", reasoningSummary: null);
+openAIService.WithGpt5Parameters(reasoningEffort: Gpt5Reasoning.Medium, reasoningSummary: null);
 ```
 
-#### GPT-5.1 (New in v3.2.0)
+#### GPT-5.1
 
 GPT-5.1 adds text verbosity control alongside reasoning effort:
 
 ```csharp
-var gptService = (ChatGptService)service;
+var openAIService = (OpenAIService)service;
 
 // Default: no reasoning, medium verbosity
-gptService.WithGpt5_1Parameters();
+openAIService.WithGpt5_1Parameters();
 
 // Low reasoning with concise output
-gptService.WithGpt5_1Parameters(reasoningEffort: "low", verbosity: "low");
+openAIService.WithGpt5_1Parameters(reasoningEffort: Gpt5_1Reasoning.Low, verbosity: Verbosity.Low);
 
 // High reasoning with verbose output
-gptService.WithGpt5_1Parameters(reasoningEffort: "high", verbosity: "high");
+openAIService.WithGpt5_1Parameters(reasoningEffort: Gpt5_1Reasoning.High, verbosity: Verbosity.High);
 
-// Full configuration with reasoning summary
-gptService.WithGpt5_1Parameters(
-    reasoningEffort: "medium",
-    verbosity: "low",
-    reasoningSummary: "concise"
+// Full configuration
+openAIService.WithGpt5_1Parameters(
+    reasoningEffort: Gpt5_1Reasoning.Medium,
+    verbosity: Verbosity.Low,
+    reasoningSummary: ReasoningSummary.Concise
 );
 ```
 
 **GPT-5.1 Parameters:**
-| Parameter | Values | Default | Description |
-|-----------|--------|---------|-------------|
-| `reasoningEffort` | none, low, medium, high | none | How much "thinking" before responding |
-| `verbosity` | low, medium, high | medium | Text output detail level |
-| `reasoningSummary` | auto, concise, detailed, null | auto | Reasoning summary mode (null to disable) |
+| Parameter | Type | Values | Default | Description |
+|-----------|------|--------|---------|-------------|
+| `reasoningEffort` | `Gpt5_1Reasoning` | None, Low, Medium, High | None | How much "thinking" before responding |
+| `verbosity` | `Verbosity` | Low, Medium, High | Medium | Text output detail level |
+| `reasoningSummary` | `ReasoningSummary?` | Auto, Concise, Detailed, null | Auto | Reasoning summary mode (null to disable) |
 
-#### GPT-5.2 (New in v3.2.0)
+#### GPT-5.2
 
-GPT-5.2 is the most capable model, supporting `xhigh` reasoning effort:
+GPT-5.2 supports `XHigh` reasoning effort. `gpt-5.2-pro` and `gpt-5.2-codex` default to `Medium`; `gpt-5.2-codex` does not support `None`:
 
 ```csharp
-var gptService = (ChatGptService)service;
+var openAIService = (OpenAIService)service;
 
 // Default: no reasoning, medium verbosity
-gptService.WithGpt5_2Parameters();
+openAIService.WithGpt5_2Parameters();
 
 // Maximum reasoning for complex problems
-gptService.WithGpt5_2Parameters(reasoningEffort: "xhigh", verbosity: "high");
+openAIService.WithGpt5_2Parameters(reasoningEffort: Gpt5_2Reasoning.XHigh, verbosity: Verbosity.High);
 
 // Balanced configuration
-gptService.WithGpt5_2Parameters(
-    reasoningEffort: "high",
-    verbosity: "medium",
-    reasoningSummary: "detailed"
+openAIService.WithGpt5_2Parameters(
+    reasoningEffort: Gpt5_2Reasoning.High,
+    verbosity: Verbosity.Medium,
+    reasoningSummary: ReasoningSummary.Detailed
 );
 ```
 
 **GPT-5.2 Parameters:**
-| Parameter | Values | Default | Description |
-|-----------|--------|---------|-------------|
-| `reasoningEffort` | none, low, medium, high, xhigh | none (Pro: medium) | How much "thinking" before responding |
-| `verbosity` | low, medium, high | medium | Text output detail level |
-| `reasoningSummary` | auto, concise, detailed, null | auto | Reasoning summary mode (null to disable) |
+| Parameter | Type | Values | Default | Description |
+|-----------|------|--------|---------|-------------|
+| `reasoningEffort` | `Gpt5_2Reasoning` | None, Low, Medium, High, XHigh | None (Pro/Codex: Medium) | How much "thinking" before responding |
+| `verbosity` | `Verbosity` | Low, Medium, High | Medium | Text output detail level |
+| `reasoningSummary` | `ReasoningSummary?` | Auto, Concise, Detailed, null | Auto | Reasoning summary mode (null to disable) |
 
-> **Note**: GPT-5.2 Pro automatically defaults to `medium` reasoning effort. Regular GPT-5.2 defaults to `none`.
+> **Note**: `gpt-5.2-codex` does not support `None` reasoning effort and will be automatically adjusted to `Low`.
+
+#### GPT-5.3
+
+GPT-5.3 is currently available as `gpt-5.3-codex`, which defaults to `Medium` and does not support `None`:
+
+```csharp
+var openAIService = (OpenAIService)service;
+
+// Default: auto (Medium for codex)
+openAIService.WithGpt5_3Parameters();
+
+// High reasoning with verbose output
+openAIService.WithGpt5_3Parameters(reasoningEffort: Gpt5_3Reasoning.High, verbosity: Verbosity.High);
+
+// Maximum reasoning
+openAIService.WithGpt5_3Parameters(
+    reasoningEffort: Gpt5_3Reasoning.XHigh,
+    verbosity: Verbosity.Medium,
+    reasoningSummary: ReasoningSummary.Detailed
+);
+```
+
+**GPT-5.3 Parameters:**
+| Parameter | Type | Values | Default | Description |
+|-----------|------|--------|---------|-------------|
+| `reasoningEffort` | `Gpt5_3Reasoning` | None, Low, Medium, High, XHigh | None (Codex: Medium) | How much "thinking" before responding |
+| `verbosity` | `Verbosity` | Low, Medium, High | Medium | Text output detail level |
+| `reasoningSummary` | `ReasoningSummary?` | Auto, Concise, Detailed, null | Auto | Reasoning summary mode (null to disable) |
+
+> **Note**: `gpt-5.3-codex` does not support `None` reasoning effort and will be automatically adjusted to `Low`.
+
+#### GPT-5.4
+
+GPT-5.4 is the latest model family. `gpt-5.4-pro` defaults to `Medium` effort:
+
+```csharp
+var openAIService = (OpenAIService)service;
+
+// Default: no reasoning, medium verbosity
+openAIService.WithGpt5_4Parameters();
+
+// Maximum reasoning
+openAIService.WithGpt5_4Parameters(reasoningEffort: Gpt5_4Reasoning.XHigh, verbosity: Verbosity.High);
+
+// Balanced configuration
+openAIService.WithGpt5_4Parameters(
+    reasoningEffort: Gpt5_4Reasoning.High,
+    verbosity: Verbosity.Medium,
+    reasoningSummary: ReasoningSummary.Detailed
+);
+```
+
+**GPT-5.4 Parameters:**
+| Parameter | Type | Values | Default | Description |
+|-----------|------|--------|---------|-------------|
+| `reasoningEffort` | `Gpt5_4Reasoning` | None, Low, Medium, High, XHigh | None (Pro: Medium) | How much "thinking" before responding |
+| `verbosity` | `Verbosity` | Low, Medium, High | Medium | Text output detail level |
+| `reasoningSummary` | `ReasoningSummary?` | Auto, Concise, Detailed, null | Auto | Reasoning summary mode (null to disable) |
 
 #### max_output_tokens Minimum (4096)
 
-GPT-5 family reasoning tokens consume the `max_output_tokens` budget. If the budget is too small, reasoning may exhaust all tokens before generating any text output. Mythosia.AI automatically enforces a minimum floor of **4096** tokens:
+GPT-5 family reasoning tokens consume the `max_output_tokens` budget. Mythosia.AI automatically enforces a minimum floor of **4096** tokens:
 
 ```csharp
 // This will be automatically raised to 4096 with a logged warning
@@ -168,30 +234,29 @@ service.WithMaxTokens(500);
 service.WithMaxTokens(8192);
 ```
 
-If reasoning still exhausts the entire budget, the library returns a descriptive warning message instead of an empty string.
+If reasoning exhausts the entire budget, the library returns a descriptive warning message instead of an empty string.
 
 ### Combining Reasoning with Function Calling
 
 Reasoning works seamlessly with function calling:
 
 ```csharp
-var gptService = (ChatGptService)service;
-gptService.WithGpt5_2Parameters(reasoningEffort: "high");
+var openAIService = (OpenAIService)service;
+openAIService.WithGpt5_2Parameters(reasoningEffort: Gpt5_2Reasoning.High);
 
-gptService.WithFunction(
+openAIService.WithFunction(
     "calculate",
     "Performs calculation",
     ("expression", "Math expression", true),
     (string expression) => $"Result: {EvaluateExpression(expression)}"
 );
 
-// GPT-5.2 will reason about the problem, then call functions as needed
 var options = new StreamOptions()
     .WithReasoning()
     .WithMetadata()
     .WithFunctionCalls(true);
 
-await foreach (var content in gptService.StreamAsync(
+await foreach (var content in openAIService.StreamAsync(
     "Calculate the compound interest on $10,000 at 5% for 10 years", options))
 {
     switch (content.Type)
@@ -225,7 +290,7 @@ When you register functions with the AI service, the model can automatically dec
 
 ```csharp
 // Parameterless function
-var service = new ChatGptService(apiKey, httpClient)
+var service = new OpenAIService(apiKey, httpClient)
     .WithFunction(
         "get_current_time",
         "Gets the current system time",
@@ -315,7 +380,6 @@ public class WeatherService
         var response = await _httpClient.GetAsync(url);
         var data = await response.Content.ReadAsStringAsync();
         
-        // Parse and format weather data
         var weather = JsonSerializer.Deserialize<WeatherData>(data);
         var temp = unit == "fahrenheit" ? weather.TempF : weather.TempC;
         
@@ -336,7 +400,6 @@ public class WeatherService
         [AiParameter("City name")] string city,
         [AiParameter("Number of days (1-7)")] int days = 3)
     {
-        // Simulated forecast
         var forecast = new List<object>();
         for (int i = 0; i < days; i++)
         {
@@ -355,10 +418,10 @@ public class WeatherService
 
 // Register all functions from the class
 var weatherService = new WeatherService(httpClient);
-var service = new ChatGptService(apiKey, httpClient)
+var service = new OpenAIService(apiKey, httpClient)
     .WithFunctions(weatherService);
 
-// You can also register static functions from a class
+// Register static functions from a class
 public static class MathFunctions
 {
     [AiFunction("calculate_fibonacci")]
@@ -425,7 +488,6 @@ var function = FunctionBuilder.Create("search_products")
         var maxPrice = Convert.ToDouble(args.GetValueOrDefault("max_price", 999999));
         var sortBy = args.GetValueOrDefault("sort_by", "relevance").ToString();
         
-        // Search logic
         var results = await SearchProducts(query, category, minPrice, maxPrice, sortBy);
         return JsonSerializer.Serialize(results);
     })
@@ -472,10 +534,10 @@ service.DefaultPolicy = FunctionCallingPolicy.Unlimited;
 // Create custom policy
 service.DefaultPolicy = new FunctionCallingPolicy
 {
-    MaxRounds = 15,           // Maximum function calling rounds
-    TimeoutSeconds = 60,      // Total timeout for all operations
-    MaxConcurrency = 5,       // Max parallel function executions
-    EnableLogging = true      // Enable debug logging
+    MaxRounds = 15,
+    TimeoutSeconds = 60,
+    MaxConcurrency = 5,
+    EnableLogging = true
 };
 
 // Clone and modify existing policy
@@ -505,7 +567,7 @@ var response = await service
     .AddText("Analyze this data")
     .WithMaxRounds(10)
     .WithTimeout(120)
-    .WithVisionPolicy()  // Use Vision-optimized policy
+    .WithVisionPolicy()
     .SendAsync();
 ```
 
@@ -524,29 +586,26 @@ var response = await service.AskWithoutFunctionsAsync(
     "Process without functions"
 );
 
-// Disable functions on chat level
-service.ActivateChat.EnableFunctions = false;
+// Disable functions at service level
+service.EnableFunctions = false;
 
 // Quick toggle
-service.FunctionsDisabled = true;  // Temporarily disable
+service.FunctionsDisabled = true;
 var response = await service.GetCompletionAsync("No functions");
-service.FunctionsDisabled = false; // Re-enable
+service.FunctionsDisabled = false;
 ```
 
 #### Force Specific Function
 
 ```csharp
-// Force the AI to use a specific function
-service.ActivateChat.FunctionCallMode = FunctionCallMode.Force;
-service.ActivateChat.ForceFunctionName = "get_weather";
+// Force the AI to always use a specific function
+service.FunctionCallMode = FunctionCallMode.Force;
+service.ForceFunctionName = "get_weather";
 
 var response = await service.GetCompletionAsync("Any query");
-// Will always try to call get_weather function
 ```
 
 ### Function Calling in Streaming
-
-Function calling works seamlessly with streaming, providing real-time feedback:
 
 ```csharp
 var options = StreamOptions.WithFunctions;
@@ -562,9 +621,7 @@ await foreach (var content in service.StreamAsync(
             
         case StreamingContentType.FunctionCall:
             if (content.Metadata != null)
-            {
                 Console.WriteLine($"\n[Calling function: {content.Metadata["function_name"]}]");
-            }
             break;
             
         case StreamingContentType.FunctionResult:
@@ -572,9 +629,7 @@ await foreach (var content in service.StreamAsync(
             {
                 Console.WriteLine($"[Function completed: {content.Metadata["status"]}]");
                 if (content.Metadata.TryGetValue("result", out var result))
-                {
                     Console.WriteLine($"[Result: {result}]");
-                }
             }
             break;
             
@@ -589,31 +644,27 @@ await foreach (var content in service.StreamAsync(
 
 ### StreamOptions Configuration
 
-StreamOptions allows fine control over what data is included in streaming responses:
-
 ```csharp
 // Pre-defined options
-var textOnly = StreamOptions.TextOnlyOptions;     // Minimal overhead
-var withFunctions = StreamOptions.WithFunctions;   // Include function calls
-var full = StreamOptions.FullOptions;              // All metadata
-var minimal = StreamOptions.Minimal;               // Absolutely minimal
+var textOnly     = StreamOptions.TextOnlyOptions;  // Minimal overhead
+var withFuncs    = StreamOptions.WithFunctions;    // Include function calls
+var full         = StreamOptions.FullOptions;      // All metadata + reasoning
+var minimal      = StreamOptions.Minimal;          // Absolutely minimal
 
 // Custom options with fluent API
 var customOptions = new StreamOptions()
-    .WithMetadata(true)        // Include metadata
-    .WithFunctionCalls(true)   // Include function call info
-    .WithTokenInfo(true)       // Include token counts
-    .WithReasoning()           // Include reasoning data
-    .AsTextOnly(false);        // Include all types
+    .WithMetadata(true)
+    .WithFunctionCalls(true)
+    .WithReasoning()
+    .AsTextOnly(false);
 
 // Or create directly
 var options = new StreamOptions
 {
-    IncludeMetadata = true,
+    IncludeMetadata      = true,
     IncludeFunctionCalls = true,
-    IncludeTokenInfo = false,
-    IncludeReasoning = true,
-    TextOnly = false
+    IncludeReasoning     = true,
+    TextOnly             = false
 };
 ```
 
@@ -622,9 +673,9 @@ var options = new StreamOptions
 ```csharp
 public class StreamingContent
 {
-    public string? Content { get; set; }              // Text content
-    public StreamingContentType Type { get; set; }    // Content type
-    public Dictionary<string, object>? Metadata { get; set; } // Additional data
+    public string? Content { get; set; }
+    public StreamingContentType Type { get; set; }
+    public Dictionary<string, object>? Metadata { get; set; }
 }
 
 public enum StreamingContentType
@@ -644,64 +695,41 @@ public enum StreamingContentType
 #### Processing Different Content Types
 
 ```csharp
-var options = StreamOptions.FullOptions;
-var stats = new StreamingStats();
-
-await foreach (var content in service.StreamAsync(message, options))
+await foreach (var content in service.StreamAsync(message, StreamOptions.FullOptions))
 {
-    stats.TotalChunks++;
-    
     switch (content.Type)
     {
         case StreamingContentType.Text:
-            stats.TextChunks++;
-            stats.TotalCharacters += content.Content?.Length ?? 0;
             Console.Write(content.Content);
-            
-            if (content.Metadata != null)
-            {
-                if (content.Metadata.TryGetValue("model", out var model))
-                    stats.Model = model.ToString();
-            }
             break;
             
         case StreamingContentType.Reasoning:
-            stats.ReasoningChunks++;
             Console.ForegroundColor = ConsoleColor.DarkGray;
             Console.Write(content.Content);
             Console.ResetColor();
             break;
             
         case StreamingContentType.FunctionCall:
-            stats.FunctionCalls++;
             var funcName = content.Metadata?["function_name"]?.ToString();
             Console.WriteLine($"\n[Calling: {funcName}]");
             break;
             
         case StreamingContentType.FunctionResult:
-            var status = content.Metadata?["status"]?.ToString();
-            Console.WriteLine($"[Function {status}]");
+            Console.WriteLine($"[Function {content.Metadata?["status"]}]");
             break;
             
         case StreamingContentType.Status:
             if (content.Metadata?.TryGetValue("finish_reason", out var reason) == true)
-            {
-                stats.FinishReason = reason.ToString();
-            }
+                Console.WriteLine($"[Finish: {reason}]");
             break;
             
         case StreamingContentType.Error:
-            var error = content.Metadata?["error"]?.ToString();
-            Console.WriteLine($"[Error: {error}]");
-            stats.Errors++;
+            Console.WriteLine($"[Error: {content.Metadata?["error"]}]");
             break;
             
         case StreamingContentType.Completion:
             if (content.Metadata?.TryGetValue("total_length", out var length) == true)
-            {
-                stats.FinalLength = Convert.ToInt32(length);
-            }
-            Console.WriteLine($"\n[Completed - {stats}]");
+                Console.WriteLine($"\n[Completed — {length} chars]");
             break;
     }
 }
@@ -712,55 +740,17 @@ await foreach (var content in service.StreamAsync(message, options))
 ```csharp
 await foreach (var content in service.StreamAsync(message, StreamOptions.FullOptions))
 {
-    if (content.Metadata != null)
-    {
-        // Common metadata fields
-        if (content.Metadata.TryGetValue("model", out var model))
-            Console.WriteLine($"Model: {model}");
-            
-        if (content.Metadata.TryGetValue("response_id", out var id))
-            Console.WriteLine($"Response ID: {id}");
-            
-        if (content.Metadata.TryGetValue("created", out var created))
-            Console.WriteLine($"Created: {created}");
-            
-        if (content.Metadata.TryGetValue("choice_index", out var index))
-            Console.WriteLine($"Choice: {index}");
-            
-        if (content.Metadata.TryGetValue("finish_reason", out var reason))
-            Console.WriteLine($"Finish: {reason}");
+    if (content.Metadata == null) continue;
 
-        // Usage info from Completion events
-        if (content.Metadata.TryGetValue("usage", out var usage))
-            Console.WriteLine($"Usage: {usage}");
-    }
+    if (content.Metadata.TryGetValue("model", out var model))
+        Console.WriteLine($"Model: {model}");
+    if (content.Metadata.TryGetValue("response_id", out var id))
+        Console.WriteLine($"Response ID: {id}");
+    if (content.Metadata.TryGetValue("finish_reason", out var reason))
+        Console.WriteLine($"Finish: {reason}");
+    if (content.Metadata.TryGetValue("usage", out var usage))
+        Console.WriteLine($"Usage: {usage}");
 }
-```
-
-#### Performance Comparison
-
-```csharp
-// Benchmark different streaming modes
-var prompt = "Generate a long story";
-
-// Text-only (fastest)
-var sw1 = Stopwatch.StartNew();
-await foreach (var chunk in service.StreamAsync(prompt))
-{
-    // Just text strings
-    ProcessText(chunk);
-}
-sw1.Stop();
-Console.WriteLine($"Text-only: {sw1.ElapsedMilliseconds}ms");
-
-// With metadata (moderate overhead)
-var sw2 = Stopwatch.StartNew();
-await foreach (var content in service.StreamAsync(prompt, StreamOptions.FullOptions))
-{
-    ProcessContent(content);
-}
-sw2.Stop();
-Console.WriteLine($"With metadata: {sw2.ElapsedMilliseconds}ms");
 ```
 
 ## Complete Examples
@@ -770,7 +760,7 @@ Console.WriteLine($"With metadata: {sw2.ElapsedMilliseconds}ms");
 ```csharp
 public class MultiToolAssistant
 {
-    private readonly ChatGptService _service;
+    private readonly OpenAIService _service;
     private readonly HttpClient _httpClient;
     private readonly IEmailService _emailService;
     private readonly ICalendarService _calendarService;
@@ -778,16 +768,14 @@ public class MultiToolAssistant
     public MultiToolAssistant(string apiKey, IEmailService emailService, ICalendarService calendarService)
     {
         _httpClient = new HttpClient();
-        _service = new ChatGptService(apiKey, _httpClient)
+        _service = new OpenAIService(apiKey, _httpClient)
             .WithSystemMessage("You are a helpful personal assistant with access to email, calendar, weather, and calculation tools.");
         
         _emailService = emailService;
         _calendarService = calendarService;
         
-        // Register all functions
         RegisterFunctions();
         
-        // Configure policy for assistant tasks
         _service.DefaultPolicy = new FunctionCallingPolicy
         {
             MaxRounds = 20,
@@ -798,7 +786,6 @@ public class MultiToolAssistant
     
     private void RegisterFunctions()
     {
-        // Email functions
         _service.WithFunctionAsync(
             "send_email",
             "Sends an email",
@@ -824,7 +811,6 @@ public class MultiToolAssistant
             }
         );
         
-        // Calendar functions
         _service.WithFunctionAsync(
             "create_event",
             "Creates a calendar event",
@@ -853,7 +839,6 @@ public class MultiToolAssistant
             }
         );
         
-        // Weather function
         _service.WithFunctionAsync(
             "get_weather",
             "Gets weather information",
@@ -862,52 +847,35 @@ public class MultiToolAssistant
             async (string location, int days = 1) =>
             {
                 var url = $"https://api.weather.com/v1/forecast?location={location}&days={days}";
-                var response = await _httpClient.GetStringAsync(url);
-                return response;
+                return await _httpClient.GetStringAsync(url);
             }
         );
         
-        // Calculator function
         _service.WithFunction(
             "calculate",
             "Performs mathematical calculations",
             ("expression", "Math expression to evaluate", true),
             (string expression) =>
             {
-                try
-                {
-                    var result = EvaluateExpression(expression);
-                    return $"Result: {result}";
-                }
-                catch (Exception ex)
-                {
-                    return $"Error: {ex.Message}";
-                }
+                try { return $"Result: {EvaluateExpression(expression)}"; }
+                catch (Exception ex) { return $"Error: {ex.Message}"; }
             }
         );
     }
     
     public async Task<string> ProcessRequestAsync(string request)
-    {
-        return await _service.GetCompletionAsync(request);
-    }
+        => await _service.GetCompletionAsync(request);
     
     public async Task StreamResponseAsync(string request, Action<string> onChunk)
     {
-        var options = new StreamOptions()
-            .WithMetadata(true)
-            .WithFunctionCalls(true);
+        var options = new StreamOptions().WithMetadata(true).WithFunctionCalls(true);
         
         await foreach (var content in _service.StreamAsync(request, options))
         {
             if (content.Type == StreamingContentType.Text && content.Content != null)
-            {
                 onChunk(content.Content);
-            }
             else if (content.Type == StreamingContentType.FunctionCall)
-            {
                 onChunk($"\n[Calling {content.Metadata?["function_name"]}...]\n");
-            }
         }
     }
 }
@@ -915,13 +883,11 @@ public class MultiToolAssistant
 // Usage
 var assistant = new MultiToolAssistant(apiKey, emailService, calendarService);
 
-// Complex multi-function request
 var response = await assistant.ProcessRequestAsync(
     "Check my calendar for tomorrow, and if I have any meetings before noon, " +
     "send an email to john@example.com letting him know I'll be busy. " +
     "Also, what's the weather forecast for tomorrow?"
 );
-
 // The assistant will:
 // 1. Call get_events() to check calendar
 // 2. Call get_weather() for forecast
@@ -941,11 +907,7 @@ public class DatabaseAssistant
     {
         _service = service;
         _connectionString = connectionString;
-        
-        // Register database functions with attribute-based approach
         _service.WithFunctions(this);
-        
-        // Use complex policy for potentially long queries
         _service.DefaultPolicy = FunctionCallingPolicy.Complex;
     }
     
@@ -954,15 +916,11 @@ public class DatabaseAssistant
         [AiParameter("SQL SELECT query", required: true)] string query,
         [AiParameter("Maximum rows to return", required: false)] int maxRows = 100)
     {
-        // Validate query (ensure it's SELECT only)
         if (!query.TrimStart().StartsWith("SELECT", StringComparison.OrdinalIgnoreCase))
-        {
             return "Error: Only SELECT queries are allowed";
-        }
         
         using var connection = new SqlConnection(_connectionString);
         await connection.OpenAsync();
-        
         using var command = new SqlCommand(query, connection);
         using var reader = await command.ExecuteReaderAsync();
         
@@ -973,16 +931,14 @@ public class DatabaseAssistant
         {
             var row = new Dictionary<string, object>();
             for (int i = 0; i < reader.FieldCount; i++)
-            {
                 row[reader.GetName(i)] = reader.GetValue(i);
-            }
             results.Add(row);
             rowCount++;
         }
         
         return JsonSerializer.Serialize(new
         {
-            query = query,
+            query,
             row_count = rowCount,
             truncated = rowCount >= maxRows,
             data = results
@@ -994,25 +950,18 @@ public class DatabaseAssistant
         [AiParameter("Table name", required: true)] string tableName)
     {
         var query = @"
-            SELECT 
-                COLUMN_NAME, 
-                DATA_TYPE, 
-                IS_NULLABLE,
-                CHARACTER_MAXIMUM_LENGTH,
-                COLUMN_DEFAULT
+            SELECT COLUMN_NAME, DATA_TYPE, IS_NULLABLE, CHARACTER_MAXIMUM_LENGTH, COLUMN_DEFAULT
             FROM INFORMATION_SCHEMA.COLUMNS
             WHERE TABLE_NAME = @tableName
             ORDER BY ORDINAL_POSITION";
         
         using var connection = new SqlConnection(_connectionString);
         await connection.OpenAsync();
-        
         using var command = new SqlCommand(query, connection);
         command.Parameters.AddWithValue("@tableName", tableName);
-        
         using var reader = await command.ExecuteReaderAsync();
-        var columns = new List<object>();
         
+        var columns = new List<object>();
         while (await reader.ReadAsync())
         {
             columns.Add(new
@@ -1025,11 +974,7 @@ public class DatabaseAssistant
             });
         }
         
-        return JsonSerializer.Serialize(new
-        {
-            table = tableName,
-            columns = columns
-        });
+        return JsonSerializer.Serialize(new { table = tableName, columns });
     }
     
     [AiFunction("list_tables", "Lists all tables in the database")]
@@ -1039,15 +984,12 @@ public class DatabaseAssistant
         
         using var connection = new SqlConnection(_connectionString);
         await connection.OpenAsync();
-        
         using var command = new SqlCommand(query, connection);
         using var reader = await command.ExecuteReaderAsync();
         
         var tables = new List<string>();
         while (await reader.ReadAsync())
-        {
             tables.Add(reader.GetString(0));
-        }
         
         return JsonSerializer.Serialize(tables);
     }
@@ -1056,23 +998,21 @@ public class DatabaseAssistant
 // Usage
 var dbAssistant = new DatabaseAssistant(aiService, connectionString);
 
-// Natural language to SQL
-var response = await aiService.GetCompletionAsync(
-    "Show me all customers from New York who made purchases over $1000 last month"
-);
-// AI will:
+// Natural language to SQL — AI will:
 // 1. Call list_tables() to understand database structure
 // 2. Call get_table_schema() for relevant tables
 // 3. Construct and execute appropriate SQL query
 // 4. Format and present results in natural language
+var response = await aiService.GetCompletionAsync(
+    "Show me all customers from New York who made purchases over $1000 last month"
+);
 
-// Interactive analysis
-await foreach (var chunk in aiService.StreamAsync(
+// Streaming with function calling
+await foreach (var content in aiService.StreamAsync(
     "Analyze sales trends by region and provide insights",
     StreamOptions.WithFunctions))
 {
-    // Stream results as AI queries and analyzes data
-    Console.Write(chunk.Content ?? "");
+    Console.Write(content.Content ?? "");
 }
 ```
 
@@ -1098,19 +1038,13 @@ await foreach (var chunk in aiService.StreamAsync(
    - Use `TextOnlyOptions` when metadata isn't needed
    - Use `WithFunctions` for real-time function feedback
    - Use `FullOptions` only when debugging or analyzing
-   - Use `WithReasoning()` only when you need to display GPT-5 family reasoning data
+   - Use `WithReasoning()` only when you need to display reasoning data
 
-3. **Function Optimization**:
-   - Keep functions focused on single responsibilities
-   - Use async functions for I/O operations
-   - Implement caching where appropriate
-   - Consider rate limiting for external API calls
-
-4. **GPT-5 Family Optimization**:
-   - Use `reasoningEffort: "none"` or `"low"` for simple tasks to reduce latency
-   - Use `reasoningEffort: "high"` or `"xhigh"` (GPT-5.2) only for complex problems
+3. **GPT-5 Family Optimization**:
+   - Use `Gpt5Reasoning.Minimal` or `Gpt5_2Reasoning.None` for simple tasks to reduce latency
+   - Use `XHigh` only for the most complex problems (GPT-5.2/5.3/5.4)
    - Set adequate `max_output_tokens` (minimum 4096 enforced automatically)
-   - Use `verbosity: "low"` (GPT-5.1/5.2) for concise responses
+   - Use `Verbosity.Low` for concise responses
    - Monitor `LastReasoningSummary` for debugging
 
 ### Security Considerations
@@ -1138,29 +1072,16 @@ await foreach (var content in service.StreamAsync(message, StreamOptions.FullOpt
 }
 ```
 
-3. **Track Function Calls**:
+3. **Debug Reasoning**:
 
 ```csharp
-service.WithFunction(
-    "debug_function",
-    "Test function",
-    ("input", "Test input", true),
-    (string input) => {
-        Console.WriteLine($"[Function Called] Input: {input}");
-        return "Success";
-    }
+var openAIService = (OpenAIService)service;
+openAIService.WithGpt5_2Parameters(
+    reasoningEffort: Gpt5_2Reasoning.High,
+    reasoningSummary: ReasoningSummary.Detailed
 );
-```
-
-4. **Debug Reasoning**:
-
-```csharp
-var gptService = (ChatGptService)service;
-
-// GPT-5.2 with detailed reasoning summary
-gptService.WithGpt5_2Parameters(reasoningEffort: "high", reasoningSummary: "detailed");
-var response = await gptService.GetCompletionAsync("Complex question");
-Console.WriteLine($"[Reasoning] {gptService.LastReasoningSummary}");
+var response = await openAIService.GetCompletionAsync("Complex question");
+Console.WriteLine($"[Reasoning] {openAIService.LastReasoningSummary}");
 Console.WriteLine($"[Answer] {response}");
 ```
 
@@ -1170,7 +1091,7 @@ Console.WriteLine($"[Answer] {response}");
 
 **Functions not being called:**
 - Verify function descriptions are clear and specific
-- Check that `EnableFunctions` is true
+- Check that `service.EnableFunctions` is `true`
 - Ensure the model supports function calling
 - Try more explicit prompts
 
@@ -1182,27 +1103,23 @@ Console.WriteLine($"[Answer] {response}");
 **Incorrect function selection:**
 - Improve function names and descriptions
 - Use more specific parameter descriptions
-- Consider combining similar functions
-
-**Streaming issues:**
-- Check StreamOptions configuration
-- Verify network stability for long streams
-- Monitor memory usage with large responses
 
 **GPT-5 family reasoning exhausts output tokens:**
 - Increase `max_output_tokens` (minimum 4096 enforced automatically)
-- Use lower `reasoningEffort` for simple tasks
+- Use lower reasoning effort for simple tasks
 - Check for `status=incomplete` in response warnings
 
 **Empty response from GPT-5 family:**
 - Library automatically detects reasoning-only output and returns a descriptive warning
 - Increase `max_output_tokens` to give room for both reasoning and text output
-- Consider using `reasoningEffort: "low"` or `"none"` to reduce reasoning token usage
+- Consider using `Gpt5Reasoning.Minimal` or `Gpt5_2Reasoning.None`
 
-**GPT-5.1/5.2 verbosity not taking effect:**
-- Ensure you're using `WithGpt5_1Parameters()` or `WithGpt5_2Parameters()` (not `WithGpt5Parameters()`)
-- Verify the model is actually a GPT-5.1 or GPT-5.2 variant
-- Check that `verbosity` value is valid: `low`, `medium`, or `high`
+**GPT-5.1/5.2/5.3/5.4 verbosity not taking effect:**
+- Ensure you're using the correct method for your model variant
+- Verify the `verbosity` value is a valid `Verbosity` enum: `Verbosity.Low`, `Verbosity.Medium`, or `Verbosity.High`
+
+**GPT-5.2-codex or GPT-5.3-codex with `None` reasoning:**
+- These Codex variants do not support `None` — it will be automatically adjusted to `Low`
 
 ### Error Handling
 
@@ -1213,8 +1130,7 @@ try
     {
         if (content.Type == StreamingContentType.Error)
         {
-            var error = content.Metadata?["error"];
-            LogError($"Stream error: {error}");
+            LogError($"Stream error: {content.Metadata?["error"]}");
             break;
         }
         ProcessContent(content);
